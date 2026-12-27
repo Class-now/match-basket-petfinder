@@ -1,0 +1,57 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><title>Match Basket</title>
+<style>body{max-width:36rem;margin:6vh auto;padding:1rem;background:#faf6eb;color:#173f35;font:18px/1.5 system-ui}h1{font: bold 3rem Georgia;margin:0}article{background:white;border-radius:20px;padding:1.3rem}button,input{font:inherit;border:1px solid;padding:.6rem;border-radius:10px}button{background:#145648;color:white}strong{color:#9d421f}p{margin:.7rem 0}button{cursor:pointer}button:disabled{opacity:.55}meter{width:100%;display:block}aside{padding:.6rem 0}input{width:5em}#reset{background:transparent;color:inherit}</style>
+<strong>SIMULATION · Fictional shelter & sponsors · No charges</strong>
+<h1>Match Basket</h1>
+<p>Help Willow Shelter cover three care bills. Each sponsor matches the first few ringgit you give to its fund. See how far the same gift goes.</p>
+<article>
+<div id="ledger" aria-live="polite"></div>
+<p id="receipt" role="status"></p>
+<form>
+<label>Your gift (RM) <input type="number" min="1" max="100" required value="20"></label>
+<div id="preview" aria-live="polite"></div>
+<button id="confirmGift">Confirm simulated gift</button>
+</form></article>
+<p>We direct each ringgit to the highest remaining match. All funds accept unmatched gifts. The even split uses the same starting balances for this gift and assigns spare ringgit in order.</p>
+<button id="reset">Restart simulation</button>
+<p>Refreshing also resets all gifts. No personal data leaves this page.</p>
+<script src="allocate.js"></script><script>
+const form=document.querySelector('form'), input=form.querySelector('input')
+const names=['Vaccines','Food','Bedding']
+let pools, donated, count
+function render(){
+ const left=pools.map(p=>p.limit*p.rate)
+ const remaining=left[0]+left[1]
+ ledger.innerHTML=`<b>Willow received RM ${donated+31-remaining}</b> · ${count} gifts
+   <meter max="31" value="${remaining}" aria-label="Remaining sponsor money"></meter>
+   Sponsors have RM ${remaining} of RM 31 left.`
+ confirmGift.disabled=!input.validity.valid
+ if(confirmGift.disabled){
+   preview.textContent='Enter a whole amount from RM 1 to 100.'
+   return
+ }
+ const a=input.valueAsNumber,r=allocate(a,pools),base=allocate(a,pools,true)
+ preview.innerHTML=`<p><strong>Next gift · RM ${r.total} to Willow</strong><br>Even split · RM ${base.total} from the same RM ${a} gift including matches</p>`+
+ names.map((name,j)=>`<p><b>${name}</b> · ${j===2?'No match':pools[j].rate+'× · RM '+left[j]+' sponsor funds left'}<br>RM ${r.gifts[j]} from you + RM ${r.bonus[j]} sponsor</p>`).join('')
+ return r
+}
+function restart(){
+ pools=[{rate:2,limit:8},{rate:1,limit:15},{rate:0,limit:0}]
+ donated=count=0
+ receipt.textContent=''
+ form.reset()
+ render()
+}
+input.oninput=render
+form.onsubmit=e=>{
+ e.preventDefault()
+ const r=render()
+ if(!r) return
+ pools.forEach((p,j)=>p.limit=Math.max(0,p.limit-r.gifts[j]))
+ donated+=input.valueAsNumber
+ count++
+ receipt.textContent=`Gift #${count} · RM ${input.value} from you + RM ${r.total-input.valueAsNumber} matched. No funds moved.`
+ render()
+}
+document.querySelector('#reset').onclick=restart
+restart()
+</script></html>
